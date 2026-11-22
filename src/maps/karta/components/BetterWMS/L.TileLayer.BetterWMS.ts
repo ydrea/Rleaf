@@ -83,35 +83,35 @@ const el = evt.originalEvent.target as HTMLElement | null
   })
 
   if (!isTopmost) {
-    console.log('⏭️ Preskačem GetFeatureInfo jer nisam najgornji sloj.')
+    console.log('Preskačem GetFeatureInfo jer nisam najgornji sloj.')
     return
   }
 
   const url = this.getFeatureInfoUrl(evt.latlng)
   const clickLatLng = evt.latlng
 
-  // 🔥 SPREMI 'this' U VARIJABLU 'self'
+  // SPREMI 'this' U VARIJABLU 'self'
   const self = this
 
   axios
     .get(url)
     .then((response) => {
-      // 🔥 KORISTI 'self' UMJESTO 'this'
+      // KORISTI 'self' UMJESTO 'this'
       if (typeof self.showGetFeatureInfo === 'function') {
         self.showGetFeatureInfo(response.data, clickLatLng)
       } else {
-        console.error('❌ showGetFeatureInfo nije definirana u klasi!')
+        console.error('showGetFeatureInfo nije definirana u klasi!')
       }
     })
     .catch((error) => {
       // 400 Bad Request se često događa ako klikneš izvan sloja
       if (error.response && error.response.status === 400) {
-        console.log('ℹ️ Nema podataka na ovoj lokaciji (400 Bad Request).')
+        console.log('Nema podataka na ovoj lokaciji (400 Bad Request).')
       } else {
-        console.error('❌ GetFeatureInfo error:', error)
+        console.error('GetFeatureInfo error:', error)
       }
       
-      // 🔥 KORISTI 'self' UMJESTO 'this'
+      // KORISTI 'self' UMJESTO 'this'
       if (typeof self.showGetFeatureInfo === 'function' && error.response?.status !== 400) {
         self.showGetFeatureInfo(error.message || 'Unknown error', clickLatLng)
       }
@@ -186,7 +186,7 @@ const el = evt.originalEvent.target as HTMLElement | null
 // },
 showGetFeatureInfo: function (content: any, clickLatLng: L.LatLng) {
   if (typeof content === 'string') {
-    console.log('❌ Error:', content)
+    console.log('Error:', content)
     return
   }
   
@@ -213,7 +213,7 @@ showGetFeatureInfo: function (content: any, clickLatLng: L.LatLng) {
       // } 
       // Ako NIJE Fototeka -> obični Feature Info popup
 if (!properties.signatura) {
-  console.log('📋 Prikazujem Feature Info popup za sloj:', this.wmsParams.layers)
+  console.log('Prikazujem Feature Info popup za sloj:', this.wmsParams.layers)
   
   // CILJANO ZA SLOJ 'DRVENA GRADNJA'
   if (this.wmsParams.layers === 'preklop_drvene_zgrade' && properties.fotografija) {
@@ -226,7 +226,7 @@ if (!properties.signatura) {
   let popupContent = ''
 
   if (this.wmsParams.layers === 'preklop_drvene_zgrade') {
-    // 🔥 EKSPLICITNI REDOSLIJED ZA DRVENU GRADNJU
+    // EKSPLICITNI REDOSLIJED ZA DRVENU GRADNJU
     const redoslijed = [
       'fotografija',
       'naziv',
@@ -235,7 +235,7 @@ if (!properties.signatura) {
       'stanje',
       'opis',
       'oznaka',
-      'datum_obilaska' // Pretpostavljam da se polje zove ovako, provjeri točan naziv
+      'datum_obilaska' 
     ]
 
     popupContent = redoslijed
@@ -287,7 +287,7 @@ if (!properties.signatura) {
     .openOn(map)
 }    }
   } catch (e) {
-    console.error('❌ Error:', e)
+    console.error('Error:', e)
   }
 },
   //////////////////
@@ -313,7 +313,7 @@ if (!properties.signatura) {
       northEast.y.toFixed(6)
     ].join(',');
 
-    console.log('✅ Correct BBOX:', bbox); // Should be like 1.8e6 numbers
+    console.log('Correct BBOX:', bbox); // Should be like 1.8e6 numbers
 
     const params: Record<string, any> = {
       service: 'WMS',
@@ -341,7 +341,7 @@ if (!properties.signatura) {
     );
 
     const url = this._url + L.Util.getParamString(params, this._url, true);
-    console.log('🌍 Final GetFeatureInfo URL:', url);
+    console.log('Final GetFeatureInfo URL:', url);
     
     return url;
   },
