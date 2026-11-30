@@ -46,6 +46,25 @@ const fototekaIcon = L.divIcon({
   popupAnchor: [0, -16],
 })
 
+const spomenikIcon = L.divIcon({
+  className: 'spomenik-marker',
+  html: `
+    <div style="
+      width: 32px; height: 32px;
+      background: white;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    ">
+      <img src="/icons/spomenici.svg" style="width: 20px; height: 20px;" alt="Spomenik" />
+    </div>
+  `,
+  iconSize: [32, 32],
+  iconAnchor: [16, 16],
+  popupAnchor: [0, -16],
+})
+
 const LayerHandler = ({
   kartografijeSet,
   onLayersChange
@@ -164,6 +183,36 @@ export const Karta = () => {
   const [aboutOpen, setAboutOpen] = useState(false)
   const [fototekaMarkers, setFototekaMarkers] = useState<(Photo & { latlng: L.LatLng })[]>([])
 const [isLoading, setIsLoading] = useState(false)
+
+// spomenici
+const [spomeniciMarkers, setSpomeniciMarkers] = useState<(any & { latlng: L.LatLng })[]>([])
+
+useEffect(() => {
+  const fetchSpomenici = async () => {
+    try {
+      const response = await fetch(
+        'https://landscape.agr.hr/qgis/?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=preklop_spomenici&OUTPUTFORMAT=geojson&SRSNAME=EPSG:4326'
+      )
+      if (!response.ok) throw new Error('Network response was not ok')
+      const data = await response.json()
+
+      const merged = data.features.map((feature: any) => {
+        if (!feature.geometry || !feature.geometry.coordinates) return null
+        const [lng, lat] = feature.geometry.coordinates
+        return {
+          ...feature.properties,
+          latlng: L.latLng(lat, lng)
+        }
+      }).filter(Boolean)
+
+      setSpomeniciMarkers(merged as any)
+    } catch (error) {
+      console.error('❌ Error fetching spomenici:', error)
+    }
+  }
+
+  fetchSpomenici()
+}, [])
 
   // dolazis li iz Photo.tsx?
   const isShowOnMap = location.state?.showOnMap === true
