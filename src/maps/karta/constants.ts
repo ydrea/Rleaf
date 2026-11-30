@@ -241,6 +241,10 @@ export const layers = {
       opacity: 0.8
     }
   },
+  spomenici: {
+    id: 'spomenici',
+    name: 'SPOMENICI'
+  },
   temafk: {
     id: 'temafk',
     name: 'FOTOTEKA',

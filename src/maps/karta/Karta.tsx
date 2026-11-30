@@ -195,6 +195,7 @@ useEffect(() => {
       )
       if (!response.ok) throw new Error('Network response was not ok')
       const data = await response.json()
+console.log(data);
 
       const merged = data.features.map((feature: any) => {
         if (!feature.geometry || !feature.geometry.coordinates) return null
@@ -354,7 +355,15 @@ useEffect(() => {
     }
   }
 }, [photoId, dispatch, photos])
+// spomenici
+const [currentSpomenik, currentSpomenikSet] = useState<any | null>(null)
+const [spomenikPopupPosition, setSpomenikPopupPosition] = useState<L.LatLng | null>(null)
 
+const handleSpomenikSelect = (spomenik: any, latlng?: L.LatLng) => {
+  currentSpomenikSet(spomenik)
+  if (latlng) setSpomenikPopupPosition(latlng)
+}
+//
   const { BaseLayer, Overlay } = LayersControl
 
   return (
@@ -454,6 +463,30 @@ useEffect(() => {
                   {...layers.temadz.props}
                 />
               </Overlay>
+{/* spomeniciMarkers */}
+
+<Overlay
+  key={layers.spomenici.id}
+  name={layers.spomenici.name}
+  checked={activeLayers.has(layers.spomenici.id)}
+>
+  <MarkerClusterGroup
+    key={activeLayers.has(layers.spomenici.id) ? 'active' : 'inactive'}
+    chunkedLoading
+    maxClusterRadius={40}
+  >
+    {spomeniciMarkers.map((marker, index) => (
+      <Marker
+        key={`${marker.radni_naziv}-${index}`}
+        position={[marker.latlng.lat, marker.latlng.lng]}
+        icon={spomenikIcon}
+        eventHandlers={{
+          click: () => handleSpomenikSelect(marker, marker.latlng)
+        }}
+      />
+    ))}
+  </MarkerClusterGroup>
+</Overlay>
 
               <Overlay
                 key={layers.temafk.id}
@@ -524,6 +557,55 @@ useEffect(() => {
                 )}
               </Popup>
             )}
+{/* spomenici */}
+{spomenikPopupPosition && currentSpomenik && (
+  <Popup
+    className='spomenik-popup'
+    autoPan={true}
+    autoPanPaddingTopLeft={[50, 50]}
+    autoPanPaddingBottomRight={[50, 50]}
+    position={spomenikPopupPosition}
+    eventHandlers={{
+      remove: () => {
+        setSpomenikPopupPosition(null)
+        currentSpomenikSet(null)
+      }
+    }}
+  >
+    <ul>
+      <li>
+        <span className='label'>Naziv spomenika</span>{' '}
+        <span className='value'>{currentSpomenik.radni_naziv || '—'}</span>
+      </li>
+      <li>
+        <span className='label'>Naselje / lokalitet</span>{' '}
+        <span className='value'>{currentSpomenik.mjesto || '—'}</span>
+      </li>
+      <li>
+        <span className='label'>Vrsta spomenika</span>{' '}
+        <span className='value'>{currentSpomenik.vrsta_objekta || '—'}</span>
+      </li>
+      <li>
+        <span className='label'>Posveta / namjena</span>{' '}
+        <span className='value'>{currentSpomenik.namjena_radna || '—'}</span>
+      </li>
+      <li>
+        <span className='label'>Autor</span>{' '}
+        <span className='value'>{currentSpomenik.autor_radni || '—'}</span>
+      </li>
+    </ul>
+    {currentSpomenik.foto && (
+      <div style={{ textAlign: 'center', marginTop: '10px' }}>
+        <img
+          src={currentSpomenik.foto}
+          alt={currentSpomenik.radni_naziv}
+          style={{ maxWidth: '100%', maxHeight: '200px', objectFit: 'contain', borderRadius: '4px' }}
+        />
+      </div>
+    )}
+  </Popup>
+)}
+
             <button className='about-map-btn' onClick={() => setAboutOpen(true)}>
               o Karti
             </button>
