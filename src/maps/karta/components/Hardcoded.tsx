@@ -18,13 +18,12 @@ const layerConfigs: LayerConfig[] = [
   {
     id: 'topografska',
     name: 'Topografska karta',
-    // Nema legendUrl jer je to obični TileLayer
-  },
-  {
-    id: 'fiksni_elementi',
-    name: 'fiksni elementi',
     customHtml: `<div></div>`
   },
+  // {
+  //   id: 'fiksni_elementi',
+  //   name: 'fiksni elementi',
+  //  },
   {
     id: 'temakz',
     name: 'Korištenje zemljišta',

@@ -21,7 +21,7 @@ import { useAppDispatch } from '../../redux/hooks'
 import { useWindowWidth } from '../../services/use-window-width/use-window-width'
 import { ImageWithSuspense } from '../../components/ImageWithSuspense/ImageWithSuspense'
 import './Karta.sass'
-import { HardcodedLayersControl } from './components/Hardcoded' 
+import { HardcodedLayersControl } from './components/Hardcoded'
 import { preloadTiles } from './preLoad'
 
 const fototekaIcon = L.divIcon({
@@ -170,10 +170,12 @@ export const Karta = () => {
     'https://landscape.agr.hr/tiles/banija_kartografija_cb/{z}/{x}/{y}.png'
   )
 
-  // NOVI STATE ZA BASE LAYER
+  // BASE LAYER
   const [baseLayer, setBaseLayer] = useState<'reljef' | 'satelit'>('reljef')
 
-  const [activeLayers, setActiveLayers] = useState<Set<string>>(new Set(['fiksni_elementi']))
+  // OVERLAY LAYERS - OVDJE DODAJEMO 'topografska' PO DEFAULTU!
+  const [activeLayers, setActiveLayers] = useState<Set<string>>(new Set(['fiksni_elementi', 'topografska']))
+  
   const [currentPhoto, currentPhotoSet] = useState<Photo | null>(null)
   const [popupPosition, setPopupPosition] = useState<L.LatLng | null>(null)
   const [imageError, setImageError] = useState(false)
@@ -361,20 +363,13 @@ export const Karta = () => {
               />
             )}
 
-            {/* TOPOGRAFSKA KARTA (OVERLAY) */}
+            {/* TOPOGRAFSKA KARTA (OVERLAY) - SADA SE RENDERIRA JER JE U activeLayers */}
             {activeLayers.has('topografska') && (
               <TileLayer url={kartografije} />
             )}
 
             {/* FIKSNI ELEMENTI (UVIJEK PRISUTNI) */}
-  <FiksniElementiLayer/>
-            {/* <TileLayer
-              url='https://landscape.agr.hr/tiles/banija_fiksni_elementi/{z}/{x}/{y}.png'
-              zIndex={999}
-opacity={1} 
-// minNativeZoom={12} 
-// maxNativeZoom={18}
-/> */}
+            <FiksniElementiLayer />
 
             {/* WMS SLOJEVI */}
             {activeLayers.has(layers.temakz.id) && (
@@ -538,7 +533,6 @@ opacity={1}
               o Karti
             </button>
 
-            {/* HARDKODIRANI LAYERS CONTROL */}
             <HardcodedLayersControl
               activeLayers={activeLayers}
               onToggle={(layerId, isActive) => {
