@@ -94,8 +94,10 @@ const FiksniElementiLayer = () => {
   
   useEffect(() => {
     const layer = L.tileLayer('https://landscape.agr.hr/tiles/banija_fiksni_elementi/{z}/{x}/{y}.png', {
-      zIndex: 999,
-      opacity: 1
+      zIndex: 1001,
+      opacity: 1, 
+      minZoom: 8, maxZoom: 18,
+      maxNativeZoom: 18, minNativeZoom: 8
     })
     
     layer.addTo(map)
