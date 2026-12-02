@@ -323,6 +323,9 @@ export const Karta = () => {
     if (latlng) setSpomenikPopupPosition(latlng)
   }
 
+// filter spomenici w/o foto
+const [spomeniciPhotoFilter, setSpomeniciPhotoFilter] = useState<'all' | 'with' | 'without'>('all')
+
   return (
     <div>
       <div className='map'>
@@ -405,7 +408,7 @@ export const Karta = () => {
               />
             )}
 
-            {/* SPOMENICI */}
+            {/* SPOMENICI
             {activeLayers.has('spomenici') && (
               <MarkerClusterGroup chunkedLoading maxClusterRadius={40}>
                 {spomeniciMarkers.map((marker, index) => (
@@ -419,7 +422,29 @@ export const Karta = () => {
                   />
                 ))}
               </MarkerClusterGroup>
-            )}
+            )} */}
+{/* SPOMENICI - with filtering logic */}
+    {activeLayers.has('spomenici') && (
+      <MarkerClusterGroup chunkedLoading maxClusterRadius={40}>
+        {spomeniciMarkers
+          .filter((marker) => {
+            if (spomeniciPhotoFilter === 'all') return true
+            if (spomeniciPhotoFilter === 'with') return !!marker.foto
+            if (spomeniciPhotoFilter === 'without') return !marker.foto
+            return true
+          })
+          .map((marker, index) => (
+            <Marker
+              key={`spomenik-${marker.radni_naziv}-${index}`}
+              position={[marker.latlng.lat, marker.latlng.lng]}
+              icon={spomenikIcon}
+              eventHandlers={{
+                click: () => handleSpomenikSelect(marker, marker.latlng)
+              }}
+            />
+          ))}
+      </MarkerClusterGroup>
+    )}
 
             {/* FOTOTEKA */}
             {activeLayers.has(layers.temafk.id) && (
@@ -535,7 +560,7 @@ export const Karta = () => {
               o Karti
             </button>
 
-            <HardcodedLayersControl
+            {/* <HardcodedLayersControl
               activeLayers={activeLayers}
               onToggle={(layerId, isActive) => {
                 const newSet = new Set(activeLayers)
@@ -549,7 +574,26 @@ export const Karta = () => {
               baseLayer={baseLayer}
               onBaseLayerChange={(base) => setBaseLayer(base as 'reljef' | 'satelit')}
               collapsed={windowWidth < 1248}
-            />
+            /> */}
+    {/* PASS THE NEW PROPS TO THE CONTROL */}
+    <HardcodedLayersControl
+      activeLayers={activeLayers}
+    onToggle={(layerId, isActive) => {
+                const newSet = new Set(activeLayers)
+                if (isActive) {
+                  newSet.add(layerId)
+                } else {
+                  newSet.delete(layerId)
+                }
+                setActiveLayers(newSet)
+              }}
+      baseLayer={baseLayer}
+      onBaseLayerChange={(base) => setBaseLayer(base as 'reljef' | 'satelit')}
+      collapsed={windowWidth < 1248}
+      spomeniciPhotoFilter={spomeniciPhotoFilter}
+      onSpomeniciPhotoFilterChange={setSpomeniciPhotoFilter}
+    />
+
 
           </MapContainer>
         </section>

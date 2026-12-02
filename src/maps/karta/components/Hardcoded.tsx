@@ -1,6 +1,4 @@
-// /* eslint-disable @typescript-eslint/no-explicit-any */
-// /* eslint-disable @typescript-eslint/consistent-type-imports */
-// // components/Hardcoded.tsx
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/consistent-type-imports */
 // components/Hardcoded.tsx
@@ -71,6 +69,9 @@ interface Props {
   baseLayer: string
   onBaseLayerChange: (base: string) => void
   collapsed?: boolean
+ spomeniciPhotoFilter: 'all' | 'with' | 'without'
+  onSpomeniciPhotoFilterChange: (filter: 'all' | 'with' | 'without') => void
+
 }
 
 export const HardcodedLayersControl = ({ 
@@ -78,7 +79,9 @@ export const HardcodedLayersControl = ({
   onToggle, 
   baseLayer, 
   onBaseLayerChange, 
-  collapsed = false 
+  collapsed = false,
+  spomeniciPhotoFilter,
+  onSpomeniciPhotoFilterChange 
 }: Props) => {
   const [isExpanded, setIsExpanded] = useState(!collapsed)
   const [legendCache, setLegendCache] = useState<Map<string, any>>(new Map())
@@ -168,11 +171,44 @@ export const HardcodedLayersControl = ({
                 />
                 {config.name}
               </label>
-              
-              {/* Legenda se prikazuje samo ako je sloj aktivan */}
+     {/* Legenda se prikazuje samo ako je sloj aktivan */}
               {activeLayers.has(config.id) && (
                 <div style={{ marginLeft: '24px', marginTop: '5px', paddingLeft: '10px', borderLeft: '2px solid #eee' }}>
                   {renderLegend(config)}
+
+                  {/* 🔥 DODAJ OVE CHECKBOXOVE ZA SPOMENIKE */}
+                  {config.id === 'spomenici' && (
+                    <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', fontSize: '12px', cursor: 'pointer' }}>
+                        <input 
+                          type="checkbox" 
+                          checked={spomeniciPhotoFilter === 'all'} 
+                          onChange={() => onSpomeniciPhotoFilterChange('all')} 
+                          style={{ marginRight: '6px' }}
+                        />
+                        Svi spomenici
+                      </label>
+                      <label style={{ display: 'flex', alignItems: 'center', fontSize: '12px', cursor: 'pointer' }}>
+                        <input 
+                          type="checkbox" 
+                          checked={spomeniciPhotoFilter === 'with'} 
+                          onChange={() => onSpomeniciPhotoFilterChange('with')} 
+                          style={{ marginRight: '6px' }}
+                        />
+                        Samo s fotografijom
+                      </label>
+                      <label style={{ display: 'flex', alignItems: 'center', fontSize: '12px', cursor: 'pointer' }}>
+                        <input 
+                          type="checkbox" 
+                          checked={spomeniciPhotoFilter === 'without'} 
+                          onChange={() => onSpomeniciPhotoFilterChange('without')} 
+                          style={{ marginRight: '6px' }}
+                        />
+                        Samo bez fotografije
+                      </label>
+                    </div>
+                  )}
+
                 </div>
               )}
             </div>
@@ -182,7 +218,6 @@ export const HardcodedLayersControl = ({
     </div>
   )
 }
-
 // import { useEffect, useState } from 'react'
 // import './CustomLayersControl.sass'
 
