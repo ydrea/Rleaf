@@ -317,6 +317,8 @@ export const Karta = () => {
   const [spomenikPopupPosition, setSpomenikPopupPosition] = useState<L.LatLng | null>(null)
 
   const handleSpomenikSelect = (spomenik: any, latlng?: L.LatLng) => {
+    console.log('spomenik foto', spomenik);
+    
     currentSpomenikSet(spomenik)
     if (latlng) setSpomenikPopupPosition(latlng)
   }
@@ -363,7 +365,7 @@ export const Karta = () => {
               />
             )}
 
-            {/* TOPOGRAFSKA KARTA (OVERLAY) - SADA SE RENDERIRA JER JE U activeLayers */}
+            {/* TOPOGRAFSKA KARTA (OVERLAY)  */}
             {activeLayers.has('topografska') && (
               <TileLayer url={kartografije} />
             )}
