@@ -22,6 +22,7 @@ import { useWindowWidth } from '../../services/use-window-width/use-window-width
 import { ImageWithSuspense } from '../../components/ImageWithSuspense/ImageWithSuspense'
 import './Karta.sass'
 import { HardcodedLayersControl } from './components/Hardcoded'
+import type { PreloadTileLayer } from './preLoad';
 import { preloadTiles } from './preLoad'
 
 const fototekaIcon = L.divIcon({
@@ -132,29 +133,103 @@ const MapZoomer = ({ position, isShowOnMap, photoId }: { position: L.LatLng | nu
 
   return null
 }
+// Adjust to your exact Banija bounding box if needed
+const BANIJA_BOUNDS: [[number, number], [number, number]] = [
+  [44.9, 15.8],
+  [45.6, 16.9],
+]
 
-const TilePreloader = ({ kartografije }: { kartografije: string }) => {
+// const TilePreloader = ({ kartografije }: { kartografije: string }) => {
+//   const map = useMap()
+
+//   useEffect(() => {
+//     if (!map) return
+
+//     const urlList = [
+//       'https://landscape.agr.hr/tiles/banija_reljef_light/{z}/{x}/{y}.jpg',
+//       kartografije,
+//       'https://landscape.agr.hr/tiles/banija_fiksni_elementi/{z}/{x}/{y}.png',
+//     ].filter(Boolean)
+
+//     const currentLayers: PreloadTileLayer[] = urlList.map((urlTemplate) => ({
+//       urlTemplate,
+//       bounds: BANIJA_BOUNDS,
+//       maxNativeZoom: 16, // update to match the highest zoom generated for these layers
+//     }))
+
+//     const run = () => {
+//       preloadTiles(map, currentLayers, { buffer: 1 }).catch(console.error)
+//     }
+
+//     map.whenReady(run)
+//     map.on('moveend zoomend', run)
+
+//     return () => {
+//       map.off('moveend zoomend', run)
+//     }
+//   }, [map, kartografije])
+
+//   return null
+// }
+
+interface TilePreloaderProps {
+  kartografije: string
+  baseLayer: 'reljef' | 'satelit'
+  activeLayers: Set<string>
+}
+
+const TilePreloader = ({
+  kartografije,
+  baseLayer,
+  activeLayers,
+}: TilePreloaderProps) => {
   const map = useMap()
 
   useEffect(() => {
     if (!map) return
-    const currentLayers = [
-      'https://landscape.agr.hr/tiles/banija_reljef_light/{z}/{x}/{y}.jpg',
-      kartografije,
-      'https://landscape.agr.hr/tiles/banija_fiksni_elementi/{z}/{x}/{y}.png',
-    ]
+
+    const currentLayers: PreloadTileLayer[] = []
+
+    if (baseLayer === 'reljef') {
+      currentLayers.push({
+        id: 'reljef',
+        urlTemplate:
+          'https://landscape.agr.hr/tiles/banija_reljef_light/{z}/{x}/{y}.jpg',
+        bounds: BANIJA_BOUNDS,
+        maxNativeZoom: 16,
+      })
+    }
+
+    if (activeLayers.has('topografska') && kartografije) {
+      currentLayers.push({
+        id: 'topografska',
+        urlTemplate: kartografije,
+        bounds: BANIJA_BOUNDS,
+        maxNativeZoom: 16,
+      })
+    }
+
+    if (activeLayers.has('fiksni_elementi')) {
+      currentLayers.push({
+        id: 'fiksni_elementi',
+        urlTemplate:
+          'https://landscape.agr.hr/tiles/banija_fiksni_elementi/{z}/{x}/{y}.png',
+        bounds: BANIJA_BOUNDS,
+        maxNativeZoom: 18,
+      })
+    }
 
     const run = () => {
-      preloadTiles(map, currentLayers, { buffer: 1 }).catch(console.error)
+      preloadTiles(map, currentLayers, { buffer: 0 }).catch(console.error)
     }
-    
+
     map.whenReady(run)
     map.on('moveend zoomend', run)
 
     return () => {
       map.off('moveend zoomend', run)
     }
-  }, [map, kartografije])
+  }, [map, kartografije, baseLayer, activeLayers])
 
   return null
 }
@@ -350,7 +425,7 @@ const [spomeniciPhotoFilter, setSpomeniciPhotoFilter] = useState<'all' | 'with' 
               }
             }}
           >
-            <TilePreloader kartografije={kartografije} />
+            <TilePreloader kartografije={kartografije} baseLayer={baseLayer} activeLayers={activeLayers}/>
             <GestureHandling />
             <ZoomControl position='bottomright' />
 
