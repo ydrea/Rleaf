@@ -445,7 +445,9 @@ const [spomeniciPhotoFilter, setSpomeniciPhotoFilter] = useState<'all' | 'with' 
 
             {/* TOPOGRAFSKA KARTA (OVERLAY)  */}
             {activeLayers.has('topografska') && (
-              <TileLayer url={kartografije} />
+              <TileLayer 
+              key={`topografska-${baseLayer}`} 
+              url={kartografije} />
             )}
 
             {/* FIKSNI ELEMENTI (UVIJEK PRISUTNI) */}
