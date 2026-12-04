@@ -37,11 +37,22 @@ const LAYER_CONFIGS: LayerConfig[] = [
   },
   {
     id: 'spomenici',
-    name: 'SPOMENICI',
+    name: 'Spomenici',
     customHtml: `
       <div class="legend-item" style="display: flex; align-items: center; gap: 8px; padding: 4px 0;">
-        <div style="width: 24px; height: 24px; background: white; border: 2px solid #333; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
-          <img src="/icons/spomenik.svg" style="width: 14px; height: 14px;" alt="Spomenik" />
+        <div style="
+          width: 32px; height: 32px;
+          background: white;
+          border: 3px solid #fff;
+          border-radius: 50%;
+          display: flex; align-items: center; justify-content: center;
+          box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+          /* Added a very light background to the parent legend item so the white marker border doesn't blend into the white panel */
+          background-color: #f0f0f0; 
+          border-radius: 50%; 
+          padding: 2px;
+        ">
+          <img src="/icons/spomenici.svg" style="width: 20px; height: 20px;" alt="Spomenik" />
         </div>
         <span style="font-size: 12px; color: #333;">Spomenik</span>
       </div>
@@ -49,7 +60,7 @@ const LAYER_CONFIGS: LayerConfig[] = [
   },
   {
     id: 'temafk',
-    name: 'FOTOTEKA',
+    name: 'Fototeka',
     customHtml: `
       <div class="legend-item" style="display: flex; align-items: center; gap: 8px; padding: 4px 0;">
         <div style="width: 24px; height: 24px; background: white; border: 2px solid #333; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
@@ -120,47 +131,31 @@ export const HardcodedLayersControl = ({
     return () => controller.abort()
   }, [activeLayers, legendCache])
 
-  const renderLegend = (config: LayerConfig) => {
-    if (config.customHtml !== undefined) {
-      return <div dangerouslySetInnerHTML={{ __html: config.customHtml }} />
-    }
-
-    const data = legendCache[config.id]
-    if (!data?.nodes) {
-      return (
-        <div style={{ fontSize: '11px', color: '#888' }}>
-          Učitavam legendu...
-        </div>
-      )
-    }
-
-    return (
-      <div className="legend-items">
-        {data.nodes.map((node: any, i: number) =>
-          node.symbols?.map((symbol: any, j: number) => {
-            const src = symbol.icon?.startsWith('data:')
-              ? symbol.icon
-              : `data:image/png;base64,${symbol.icon}`
-            return (
-              <div
-                key={`${i}-${j}`}
-                className="legend-item"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  marginBottom: '4px',
-                }}
-              >
-                <img src={src} alt={symbol.title} width="20" height="20" />
-                <span style={{ fontSize: '12px' }}>{symbol.title}</span>
-              </div>
-            )
-          })
-        )}
-      </div>
-    )
+const renderLegend = (config: LayerConfig) => {
+  if (config.customHtml) {
+    return <div dangerouslySetInnerHTML={{ __html: config.customHtml }} />
   }
+  
+  // FIX: Change .get() to bracket notation
+  const data = legendCache[config.id] 
+  
+  if (!data || !data.nodes) return <div className="no-legend">Učitavam legendu...</div>
+
+  return (
+    <div className="legend-items">
+      {data.nodes.map((node: any, i: number) => (
+        node.symbols?.map((symbol: any, j: number) => (
+          <div key={`${i}-${j}`} className="legend-item">
+            <div className="legend-symbol">
+              <img src={`data:image/png;base64,${symbol.icon}`} alt={symbol.title} />
+            </div>
+            <div className="legend-label">{symbol.title}</div>
+          </div>
+        ))
+      ))}
+    </div>
+  )
+}
 
   return (
     <div

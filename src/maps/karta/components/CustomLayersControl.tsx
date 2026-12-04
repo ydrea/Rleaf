@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/consistent-type-imports */
 // // components/CustomLayersControl.tsx
 import { LayersControl, useMap } from 'react-leaflet'
@@ -105,20 +106,48 @@ export const CustomLayersControl = ({
     prefetchAllLegends()
   }, [])
 
-  const renderLegend = (legendData: LegendData): string => {
+  // const renderLegend = (legendData: LegendData): string => {
+  //   if (!legendData.nodes || !Array.isArray(legendData.nodes)) {
+  //     return '<div class="no-legend">No legend data available</div>'
+  //   }
+
+  //   let html = '<div class="legend-items">'
+    
+  //   legendData.nodes.forEach((node) => {
+  //     if (node.symbols && Array.isArray(node.symbols)) {
+  //       if (node.title && node.title !== legendData.title) {
+  //         html += `<div class="node-title">${node.title}</div>`
+  //       }
+        
+  //       node.symbols.forEach((symbol) => {
+  //         if (symbol.icon && symbol.title) {
+  //           const src = `data:image/png;base64,${symbol.icon}`
+  //           html += `
+  //             <div class="legend-item">
+  //               <div class="legend-symbol">
+  //                 <img src="${src}" alt="${symbol.title}" width="20" height="20">
+  //               </div>
+  //               <div class="legend-label">${symbol.title}</div>
+  //             </div>
+  //           `
+  //         }
+  //       })
+  //     }
+  //   })
+    
+  //   html += '</div>'
+  //   return html
+  // }
+  const renderLegend = (legendData: any): string => {
     if (!legendData.nodes || !Array.isArray(legendData.nodes)) {
-      return '<div class="no-legend">No legend data available</div>'
+      return '<div class="no-legend">Nema podataka za legendu</div>'
     }
 
     let html = '<div class="legend-items">'
     
-    legendData.nodes.forEach((node) => {
+    legendData.nodes.forEach((node: any) => {
       if (node.symbols && Array.isArray(node.symbols)) {
-        if (node.title && node.title !== legendData.title) {
-          html += `<div class="node-title">${node.title}</div>`
-        }
-        
-        node.symbols.forEach((symbol) => {
+        node.symbols.forEach((symbol: any) => {
           if (symbol.icon && symbol.title) {
             const src = `data:image/png;base64,${symbol.icon}`
             html += `
@@ -137,6 +166,7 @@ export const CustomLayersControl = ({
     html += '</div>'
     return html
   }
+
 
   const addLegendsToControl = useCallback(() => {
     if (isAddingLegends) return
