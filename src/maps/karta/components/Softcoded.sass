@@ -1,0 +1,241 @@
+$accent-color: #2e7d32
+$hover-bg: #f4f6f4
+$focus-ring: 2px solid $accent-color
+
+.hardcoded-layers-control
+  position: absolute
+  top: 10px
+  right: 10px
+  z-index: 1000
+  background: white
+  border: 2px solid rgba(0, 0, 0, 0.2)
+  border-radius: 4px
+  padding: 10px
+  min-width: 200px
+  max-height: 80vh
+  overflow-y: auto
+
+  .toggle-btn
+    width: 100%
+    text-align: left
+    font-weight: bold
+    margin-bottom: 10px
+    padding: 6px 8px
+    background: none
+    border: none
+    border-radius: 4px
+    cursor: pointer
+    transition: background-color 0.15s ease, color 0.15s ease
+
+    &:hover
+      background-color: $hover-bg
+      color: $accent-color
+
+    &:focus-visible
+      outline: $focus-ring
+      outline-offset: 2px
+      background-color: $hover-bg
+
+  .base-layers-group
+    margin-bottom: 15px
+    border-bottom: 1px solid #eee
+    padding-bottom: 10px
+
+  .base-layer-option,
+  .overlay-layer-label,
+  .photo-filter-option
+    display: flex
+    align-items: center
+    padding: 4px 6px
+    border-radius: 4px
+    cursor: pointer
+    transition: background-color 0.15s ease, color 0.15s ease
+
+    &:hover
+      background-color: $hover-bg
+      color: $accent-color
+
+    &:has(input:focus-visible)
+      outline: $focus-ring
+      outline-offset: 1px
+      background-color: $hover-bg
+
+    input
+      accent-color: $accent-color
+
+      &:focus-visible
+        outline: none
+
+  .base-layer-option
+    margin-bottom: 4px
+
+    input
+      margin-right: 8px
+
+  .overlay-layer-item
+    margin-bottom: 8px
+
+  .overlay-layer-label
+    font-weight: bold
+
+    input
+      margin-right: 8px
+
+  .overlay-layer-details
+    margin-left: 24px
+    margin-top: 5px
+    padding-left: 10px
+    border-left: 2px solid #eee
+
+  .legend-status
+    font-size: 11px
+    color: #888
+
+    &--error
+      color: #c62828
+
+  .legend-item
+    display: flex
+    align-items: center
+    gap: 8px
+    margin-bottom: 4px
+    font-size: 12px
+
+  .custom-legend-row
+    padding: 4px 6px
+    border-radius: 4px
+    color: #333
+    transition: background-color 0.15s ease
+
+    &:hover
+      background-color: $hover-bg
+
+      .custom-legend-badge
+        border-color: $accent-color
+        transform: scale(1.08)
+
+  .custom-legend-badge
+    width: 24px
+    height: 24px
+    background: white
+    border: 2px solid #333
+    border-radius: 50%
+    display: flex
+    align-items: center
+    justify-content: center
+    transition: border-color 0.15s ease, transform 0.15s ease
+
+    img
+      width: 14px
+      height: 14px
+
+  .photo-filter-group
+    margin-top: 8px
+    display: flex
+    flex-direction: column
+    gap: 2px
+
+  .photo-filter-option
+    font-size: 12px
+
+    input
+      margin-right: 6px
+
+// .hardcoded-layers-control
+//   position: absolute
+//   top: 10px
+//   right: 10px
+//   z-index: 1000
+//   background: white
+//   border: 2px solid rgba(0, 0, 0, 0.2)
+//   border-radius: 4px
+//   padding: 10px
+//   min-width: 200px
+//   max-height: 80vh
+//   overflow-y: auto
+
+//   .toggle-btn
+//     width: 100%
+//     text-align: left
+//     font-weight: bold
+//     margin-bottom: 10px
+//     background: none
+//     border: none
+//     cursor: pointer
+
+//   .base-layers-group
+//     margin-bottom: 15px
+//     border-bottom: 1px solid #eee
+//     padding-bottom: 10px
+
+//   .base-layer-option
+//     display: block
+//     margin-bottom: 5px
+//     cursor: pointer
+
+//     input
+//       margin-right: 8px
+
+//   .overlay-layer-item
+//     margin-bottom: 10px
+
+//   .overlay-layer-label
+//     display: block
+//     cursor: pointer
+//     font-weight: bold
+
+//     input
+//       margin-right: 8px
+
+//   .overlay-layer-details
+//     margin-left: 24px
+//     margin-top: 5px
+//     padding-left: 10px
+//     border-left: 2px solid #eee
+
+//   .legend-status
+//     font-size: 11px
+//     color: #888
+
+//     &--error
+//       color: #c62828
+
+//   .legend-item
+//     display: flex
+//     align-items: center
+//     gap: 8px
+//     margin-bottom: 4px
+//     font-size: 12px
+
+//   .custom-legend-row
+//     padding: 4px 0
+//     color: #333
+
+//   .custom-legend-badge
+//     width: 24px
+//     height: 24px
+//     background: white
+//     border: 2px solid #333
+//     border-radius: 50%
+//     display: flex
+//     align-items: center
+//     justify-content: center
+
+//     img
+//       width: 14px
+//       height: 14px
+
+//   .photo-filter-group
+//     margin-top: 10px
+//     display: flex
+//     flex-direction: column
+//     gap: 4px
+
+//   .photo-filter-option
+//     display: flex
+//     align-items: center
+//     font-size: 12px
+//     cursor: pointer
+
+//     input
+//       margin-right: 6px
