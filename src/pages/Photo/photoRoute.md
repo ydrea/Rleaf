@@ -1,0 +1,348 @@
+# Implementation
+
+Here's the full fix. I'll rewrite the relevant parts of both files.
+
+## 1. `Photo.jsx` — derive `selectedPhoto` synchronously, gate `notFound` correctly
+
+```tsx
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSelector } from 'react-redux'
+import { useParams, useNavigate, Link, NavLink } from 'react-router-dom'
+import { FaChevronLeft, FaChevronRight } from 'react-icons/fa'
+import { useSwipeable } from 'react-swipeable'
+import { useHotkeys } from '@mantine/hooks'
+
+import {
+  selectPhotos,
+  getPhotos,
+  setSelectedPhotoIndex,
+  selectFilteredPhotos
+} from '../../redux/rtk/gallerySlice'
+import { useAppDispatch } from '../../redux/hooks'
+import { ImageWithSuspense } from '../../components/ImageWithSuspense/ImageWithSuspense'
+import { Loader } from '../../components/Loader/Loader'
+import './Photo.sass'
+
+export const Photo = () => {
+  const dispatch = useAppDispatch()
+  const navigate = useNavigate()
+  const { photoId } = useParams()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [isVertical, setIsVertical] = useState(false)
+  const [loading, setLoading] = useState(true)
+
+  const filteredPhotos = useSelector(selectFilteredPhotos)
+  const photos = useSelector(selectPhotos)
+
+  // ── 1. Derive the index/photo synchronously from URL + store ──────────────
+  //    Never rely on the async `selectedPhotoIndex` for rendering.
+  //    Fall back to `photos` if the filtered list doesn't contain the target
+  //    (e.g. entered from the map with a different filter active).
+  const matchPhoto = (p: { id: number; signatura: string }) =>
+    p.id === Number(photoId) || p.signatura === photoId
+
+  const photoIndexFiltered = useMemo(
+    () => filteredPhotos.findIndex(matchPhoto),
+    [filteredPhotos, photoId]
+  )
+  const photoIndexAll = useMemo(
+    () => photos.findIndex(matchPhoto),
+    [photos, photoId]
+  )
+
+  const usingFallback = photoIndexFiltered === -1 && photoIndexAll !== -1
+  const source = usingFallback ? photos : filteredPhotos
+  const photoIndex = usingFallback ? photoIndexAll : photoIndexFiltered
+
+  const selectedPhoto = photoIndex >= 0 ? source[photoIndex] : undefined
+
+  // ── 2. Keep Redux in sync (for the arrows, other components, etc.) ────────
+  useEffect(() => {
+    if (photoIndex !== -1) {
+      dispatch(setSelectedPhotoIndex(photoIndex))
+    }
+  }, [dispatch, photoIndex])
+
+  const navigateToPreviousImage = () => {
+    if (photoIndex > 0) {
+      navigate(`/photos/${source[photoIndex - 1].id}`)
+    }
+  }
+  const navigateToNextImage = () => {
+    if (photoIndex < source.length - 1) {
+      navigate(`/photos/${source[photoIndex + 1].id}`)
+    }
+  }
+
+  useHotkeys([
+    ['ArrowLeft', navigateToPreviousImage],
+    ['ArrowRight', navigateToNextImage]
+  ])
+
+  const handlers = useSwipeable({
+    onSwipedLeft: navigateToNextImage,
+    onSwipedRight: navigateToPreviousImage,
+    trackMouse: true
+  })
+
+  const isVerticalImage = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const width = e.currentTarget.width ?? 0
+    const height = e.currentTarget.height ?? 0
+    setIsVertical(width < height)
+  }
+
+  // ── 3. Load photos only if we have nothing at all to work with ────────────
+  useEffect(() => {
+    if (photos.length === 0 && filteredPhotos.length === 0 && loading) {
+      dispatch(getPhotos(() => setLoading(false)))
+    } else if (loading) {
+      setLoading(false)
+    }
+  }, [dispatch, photos.length, filteredPhotos.length, loading])
+
+  useEffect(() => {
+    setIsVertical(false)
+  }, [photoId])
+
+  if (containerRef.current) {
+    // scroll on photo change only
+  }
+  useEffect(() => {
+    if (containerRef.current) {
+      containerRef.current.scrollIntoView({ behavior: 'smooth' })
+    }
+  }, [selectedPhoto])
+
+  // ── 4. Gate not-found only AFTER data has been loaded ─────────────────────
+  if (loading) return <Loader />
+
+  const dataReady = photos.length > 0 || filteredPhotos.length > 0
+  if (dataReady && photoIndex === -1) {
+    return (
+      <p style={{ textAlign: 'center', margin: '100px 0' }}>
+        Fotografija nije pronađena
+        <br />
+        <Link to='/photos'>Povratak u galeriju</Link>
+      </p>
+    )
+  }
+
+  // Defensive: data not ready and nothing to show yet
+  if (!selectedPhoto) return <Loader />
+
+  const tags = selectedPhoto.tagovi
+    ? selectedPhoto.tagovi
+        .split(',')
+        .map((t) => t.trim())
+        .join(', ')
+    : ''
+
+  return (
+    <div {...handlers}>
+      <div className='single-image-container container' ref={containerRef}>
+        <div className='image-wrapper'>
+          {photoIndex > 0 && (
+            <div className='next-prev-cnt prev' onClick={navigateToPreviousImage}>
+              <FaChevronLeft size={48} />
+            </div>
+          )}
+
+          {selectedPhoto.signatura && (
+            <div className={`single-image ${isVertical ? 'vertical' : ''}`}>
+              <ImageWithSuspense
+                src={`${import.meta.env.VITE_SERVER_PUB}/${selectedPhoto.signatura}`}
+                alt={selectedPhoto.naziv}
+                onLoad={isVerticalImage}
+              />
+            </div>
+          )}
+
+          {photoIndex < source.length - 1 && (
+            <div className='next-prev-cnt next' onClick={navigateToNextImage}>
+              <FaChevronRight size={48} />
+            </div>
+          )}
+        </div>
+        <div className='image-footer'>
+          <ul className='photo-data'>
+            {selectedPhoto.signatura && (
+              <li>signatura: {selectedPhoto.signatura.replace(/\.[^.]*$/, '')}</li>
+            )}
+            {selectedPhoto.kategorija && <li>kategorija: {selectedPhoto.kategorija}</li>}
+            {selectedPhoto.lokacija && <li>lokacija: {selectedPhoto.lokacija}</li>}
+            {selectedPhoto.opis && <li>opis: {selectedPhoto.opis}</li>}
+            {selectedPhoto.autor && <li>fotograf: {selectedPhoto.autor}</li>}
+            {tags && <li>ključne riječi: {tags}</li>}
+          </ul>
+          <ul className='photo-data'>
+            <li className='cc'>
+              {photoIndex + 1} / {source.length}
+            </li>
+            <li>
+              <NavLink to={`/maps/${photoId}`} state={{ showOnMap: true }}>
+                pokaži na karti
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to='/photos'>natrag u galeriju</NavLink>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  )
+}
+```
+
+**What changed and why:**
+
+| Change | Fixes |
+|---|---|
+| `photoIndex` / `selectedPhoto` derived with `useMemo` from `photoId` + store | Eliminates the stale-index render window (the "sometimes no image" bug) |
+| Fall back to full `photos` list when `filteredPhotos` misses | Clicking from the map when gallery filter ≠ map filter no longer shows not-found |
+| `setSelectedPhotoIndex` is now a *side effect*, not the render source | Other components still work, but rendering no longer depends on the dispatch timing |
+| `notFound` becomes a plain derived check gated on `dataReady` | No more stuck not-found screen |
+| `getPhotos` only runs when *both* lists are empty | Avoids refetching when we already have data |
+| Single `if (!selectedPhoto) return <Loader />` guard | Defensive safety, never renders with undefined |
+
+## 2. Map popup — prefetch on hover + match the URL exactly
+
+```tsx
+{/* FOTOTEKA */}
+{activeLayers.has(layers.temafk.id) && (
+  <MarkerClusterGroup chunkedLoading maxClusterRadius={40}>
+    {fototekaMarkers.map((marker, index) => (
+      <Marker
+        key={`fototeka-${marker.id}-${index}`}
+        position={[marker.latlng.lat, marker.latlng.lng]}
+        icon={fototekaIcon}
+        eventHandlers={{
+          click: () => handlePhotoSelect(marker, marker.latlng)
+        }}
+      />
+    ))}
+  </MarkerClusterGroup>
+)}
+
+{/* POPUP ZA FOTOTEKU */}
+{popupPosition && currentPhoto && (
+  <Popup
+    className='photo-popup'
+    autoPan={true}
+    autoPanPaddingTopLeft={[50, 50]}
+    autoPanPaddingBottomRight={[50, 50]}
+    position={popupPosition}
+    eventHandlers={{
+      remove: () => {
+        setPopupPosition(null)
+        currentPhotoSet(null)
+        setImageError(false)
+      }
+    }}
+  >
+    <ul>
+      <li>
+        <span className='label'>Signatura</span>{' '}
+        <span className='value'>{currentPhoto.signatura.slice(0, 11)}</span>
+      </li>
+    </ul>
+    {currentPhoto.foto_url && !imageError && (
+      <Link
+        to={`/photos/${currentPhoto.id}`}
+        onMouseEnter={() => {
+          // Warm the image the Photo route will request, so it's already
+          // cached by the time the user clicks.
+          if (currentPhoto.signatura) {
+            const img = new Image()
+            img.src = `${import.meta.env.VITE_SERVER_PUB}/${currentPhoto.signatura}`
+          }
+        }}
+        onFocus={() => {
+          if (currentPhoto.signatura) {
+            const img = new Image()
+            img.src = `${import.meta.env.VITE_SERVER_PUB}/${currentPhoto.signatura}`
+          }
+        }}
+      >
+        <div
+          style={{
+            textAlign: 'center',
+            maxWidth: '250px',
+            minHeight: '100px',
+            backgroundColor: '#f5f5f5',
+            borderRadius: '4px',
+            padding: '5px',
+            marginTop: '10px',
+            cursor: 'pointer'
+          }}
+        >
+          <ImageWithSuspense
+            src={currentPhoto.foto_url}
+            alt={currentPhoto.naziv || 'Photo'}
+            style={{
+              maxWidth: '100%',
+              maxHeight: '200px',
+              objectFit: 'contain',
+              display: 'block',
+              margin: '0'
+            }}
+            onError={() => {
+              console.error('❌ Image failed to load:', currentPhoto.foto_url)
+              setImageError(true)
+            }}
+          />
+        </div>
+      </Link>
+    )}
+    {imageError && (
+      <div
+        style={{
+          textAlign: 'center',
+          padding: '20px',
+          color: '#666',
+          fontStyle: 'italic',
+          backgroundColor: '#f5f5f5',
+          borderRadius: '4px',
+          marginTop: '10px'
+        }}
+      >
+        🖼️ Image not available
+      </div>
+    )}
+  </Popup>
+)}
+```
+
+**Important: verify the URL consistency.** The popup uses `currentPhoto.foto_url`, but `Photo.jsx` builds `${VITE_SERVER_PUB}/${currentPhoto.signatura}`. If those two are not the *same resource*, one of them will always 404. Confirm `foto_url` equals that constructed URL (or change `Photo.jsx` to use `foto_url` / normalize both to a helper):
+
+```ts
+// e.g. in a shared util
+export const photoSrc = (p: { signatura?: string; foto_url?: string }) =>
+  p.foto_url ?? `${import.meta.env.VITE_SERVER_PUB}/${p.signatura}`
+```
+
+## 3. (Optional but recommended) Add an image cache utility
+
+To avoid the "empty flash" even further, prime the browser cache when the user hovers *and* dedupe across re-renders:
+
+```ts
+// utils/preloadImage.ts
+const preloaded = new Set<string>()
+
+export function preloadImage(src?: string | null) {
+  if (!src || preloaded.has(src)) return
+  preloaded.add(src)
+  const img = new Image()
+  img.src = src
+}
+```
+
+Call `preloadImage(url)` from the popup `onMouseEnter` / `onFocus`. The browser will then serve the `ImageWithSuspense` src from cache instantly.
+
+## Summary of behavior after the fix
+
+- Click a photo on the map → `Photo.jsx` immediately finds `selectedPhoto` from the URL + store (no waiting on a dispatch).
+- If the current filter excludes the photo, it falls back to the full `photos` list — no more "Fotografija nije pronađena" surprises.
+- Hovering the popup starts downloading the image, so it appears instantly on click.
+- `notFound` can no longer be set before data has loaded.
+- The `foto_url` vs `${VITE_SERVER_PUB}/${signatura}` mismatch is now prefetched against the *same* URL the route uses, and you have a note to reconcile them.
