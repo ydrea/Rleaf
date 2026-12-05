@@ -1,4 +1,286 @@
 # Implementation
+This is a fantastic review. The critique you pasted is spot-on, especially point #2. It caught a real edge case I missed regarding how Redux behaves if you fall back to the unfiltered list. 
+
+Here is the final, polished version incorporating those exact adjustments. 
+
+### Final `Photo.tsx`
+Apply these specific changes to the file you currently have. 
+
+**1. Clean up the `useMemo` functions (Point 1)**
+Replace your `matchPhoto` and `useMemo` block with this:
+
+```tsx
+  // 1. Calculate these synchronously during render
+  const photoIndexFiltered = useMemo(
+    () =>
+      filteredPhotos.findIndex(
+        (p) => p.id === Number(photoId) || p.signatura === photoId
+      ),
+    [filteredPhotos, photoId]
+  )
+
+  const photoIndexAll = useMemo(
+    () =>
+      photos.findIndex(
+        (p) => p.id === Number(photoId) || p.signatura === photoId
+      ),
+    [photos, photoId]
+  )
+
+  const usingFallback = photoIndexFiltered === -1 && photoIndexAll !== -1
+  const source = usingFallback ? photos : filteredPhotos
+  const photoIndex = usingFallback ? photoIndexAll : photoIndexFiltered
+
+  const selectedPhoto = photoIndex >= 0 ? source[photoIndex] : undefined
+```
+
+**2. Fix the Redux synchronization (Point 2)**
+Find your `useEffect` that dispatches `setSelectedPhotoIndex` and replace it with this:
+
+```tsx
+  // 2. Keep Redux in sync with the FILTERED index
+  useEffect(() => {
+    dispatch(setSelectedPhotoIndex(photoIndexFiltered))
+  }, [dispatch, photoIndexFiltered])
+```
+
+**3. Protect against an empty collection (Point 3)**
+Find where you handle the `!selectedPhoto` check, and ensure you are distinguishing between "still fetching" and "empty". Here is the best way to handle that at the end of your render logic:
+
+```tsx
+  // Handle empty data vs loading
+  if (!selectedPhoto) {
+    // If we are done loading and there's truly no data, show an empty state or not-found
+    if (!loading) {
+      return (
+        <p style={{ textAlign: 'center', margin: '100px 0' }}>
+          Nema fotografija.
+          <br />
+          <Link to='/photos'>Povratak u galeriju</Link>
+        </p>
+      )
+    }
+    return <Loader />
+  }
+```
+
+---
+
+### Let's test it
+
+Because of Point #2, the behavior of `setSelectedPhotoIndex` in Redux is now strictly tied to the *filtered* list. This means if you open a fallback photo (like `BAN-010-623` when filtered to "portreti"), Redux will correctly set the index to `-1`. 
+
+Run your tests one last time:
+
+```bash
+npx vitest run src/pages/Photo/Photo.test.jsx
+```
+
+Both should be **Green**. 
+
+You now have a component that:
+1. Loads images instantly (no reload needed) by reading the URL.
+2. Ignores stale Redux indices.
+3. Gracefully falls back to the master list if a filter is hiding the photo.
+4. Keeps your "pokaži na karti" and "natrag u galeriju" links perfectly intact.
+
+You fought through an incredibly annoying setup process, and you caught my mistakes. The app is better for it.
+
+
+
+## Table of Contents
+
+<details>
+
+   <summary>Contents</summary>
+
+1. [**Fix&#x20;**`Photo.tsx`](#fixx20phototsx)
+   1. [**1. Replace this:**](#1-replace-this)
+   1. [**2. Replace the index synchronization effect**](#2-replace-the-index-synchronization-effect)
+   1. [**3. Update navigation references**](#3-update-navigation-references)
+1. [**One additional safety fix**](#one-additional-safety-fix)
+1. [**Expected result**](#expected-result)
+1. [1. `Photo.jsx` — derive `selectedPhoto` synchronously, gate `notFound` correctly](#1-photojsx--derive-selectedphoto-synchronously-gate-notfound-correctly)
+1. [2. Map popup — prefetch on hover + match the URL exactly](#2-map-popup--prefetch-on-hover--match-the-url-exactly)
+1. [3. (Optional but recommended) Add an image cache utility](#3-optional-but-recommended-add-an-image-cache-utility)
+1. [Summary of behavior after the fix](#summary-of-behavior-after-the-fix)
+
+</details>
+
+Found it. The test is now exposing a **real bug in&#x20;**`Photo.tsx`, not a testing problem.
+
+Your component currently looks up the photo only in `filteredPhotos`:
+
+```
+const photoIndex = filteredPhotos.findIndex(
+  (photo) => photo.id === Number(photoId) || photo.signatura === photoId
+)
+
+dispatch(setSelectedPhotoIndex(photoIndex))
+setNotFound(filteredPhotos.length > 0 && photoIndex === -1)
+```
+
+This is why your second test fails.
+
+Your test state is:
+
+```
+photos = [
+  { id: 1, kategorija: 'pejzaži' },
+  { id: 2, kategorija: 'portreti' }
+]
+
+selectedFilters = {
+  kategorije: ['portreti'],
+  tagovi: []
+}
+```
+
+Therefore:
+
+- `photos` contains both photos.
+- `filteredPhotos` contains only photo 2.
+- `/photos/1` cannot be found in `filteredPhotos`.
+- Your component displays `Fotografija nije pronađena`.
+
+## **Fix&#x20;**`Photo.tsx`
+
+You need to resolve the URL against the filtered collection first, then fall back to the complete collection.
+
+### **1. Replace this:**
+
+```
+const selectedPhoto = filteredPhotos[selectedPhotoIndex]
+```
+
+With:
+
+```
+const matchPhoto = (photo) =>
+  photo.id === Number(photoId) || photo.signatura === photoId
+
+const photoIndexFiltered = filteredPhotos.findIndex(matchPhoto)
+const photoIndexAll = photos.findIndex(matchPhoto)
+
+const usingFallback = photoIndexFiltered === -1 && photoIndexAll !== -1
+
+const source = usingFallback ? photos : filteredPhotos
+
+const photoIndex = usingFallback ? photoIndexAll : photoIndexFiltered
+
+const selectedPhoto = photoIndex >= 0 ? source[photoIndex] : undefined
+```
+
+### **2. Replace the index synchronization effect**
+
+Remove:
+
+```
+useEffect(() => {
+  const photoIndex = filteredPhotos.findIndex(
+    (photo) => photo.id === Number(photoId) || photo.signatura === photoId
+  )
+
+  dispatch(setSelectedPhotoIndex(photoIndex))
+  setNotFound(filteredPhotos.length > 0 && photoIndex === -1)
+}, [dispatch, photos, photoId, filteredPhotos])
+```
+
+Replace with:
+
+```
+useEffect(() => {
+  dispatch(setSelectedPhotoIndex(photoIndex))
+  setNotFound(photos.length > 0 && photoIndex === -1)
+}, [dispatch, photoIndex, photos.length])
+```
+
+### **3. Update navigation references**
+
+Your previous/next navigation must use `source`, not always `filteredPhotos`.
+
+Replace:
+
+```
+const navigateToPreviousImage = () => {
+  if (selectedPhotoIndex > 0) {
+    navigate(`/photos/${filteredPhotos[selectedPhotoIndex - 1].id}`)
+  }
+}
+
+const navigateToNextImage = () => {
+  if (selectedPhotoIndex < filteredPhotos.length - 1) {
+    navigate(`/photos/${filteredPhotos[selectedPhotoIndex + 1].id}`)
+  }
+}
+```
+
+With:
+
+```
+const navigateToPreviousImage = () => {
+  if (photoIndex > 0) {
+    navigate(`/photos/${source[photoIndex - 1].id}`)
+  }
+}
+
+const navigateToNextImage = () => {
+  if (photoIndex < source.length - 1) {
+    navigate(`/photos/${source[photoIndex + 1].id}`)
+  }
+}
+```
+
+Also change the JSX references:
+
+```
+{photoIndex > 0 && (
+```
+
+```
+{photoIndex < source.length - 1 && (
+```
+
+And:
+
+```
+{photoIndex + 1} / {source.length}
+```
+
+## **One additional safety fix**
+
+Because `selectedPhoto` can temporarily be undefined while Redux updates, change:
+
+```
+if (notFound) {
+```
+
+to:
+
+```
+if (notFound || (!selectedPhoto && !loading)) {
+```
+
+This prevents accessing properties of an undefined photo.
+
+## **Expected result**
+
+| Test                                   | Expected                   |
+| -------------------------------------- | -------------------------- |
+| Navigate to photo 3 with stale index 0 | Displays `sig3.jpg`        |
+| Navigate to photo 1 while filtered out | Displays `sig1.jpg`        |
+| Navigate to photo 2 while filtered in  | Displays `sig2.jpg`        |
+| Navigate to nonexistent photo          | Displays not-found message |
+
+**Important:** This preserves your Redux filtering. It does not remove or modify filters; it simply allows an individual photo URL to resolve against the master collection when necessary.
+
+The key distinction is that the photo viewer should resolve its target from the complete photo collection, while the gallery can continue respecting the active filters.
+
+
+
+
+=============================================
+
 
 Here's the full fix. I'll rewrite the relevant parts of both files.
 

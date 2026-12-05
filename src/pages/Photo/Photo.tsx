@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { useParams, useNavigate, Link, NavLink } from 'react-router-dom'
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa'
@@ -9,7 +9,6 @@ import {
   selectPhotos,
   getPhotos,
   setSelectedPhotoIndex,
-  selectSelectedPhotoIndex,
   selectFilteredPhotos
 } from '../../redux/rtk/gallerySlice'
 import { useAppDispatch } from '../../redux/hooks'
@@ -23,30 +22,48 @@ export const Photo = () => {
   const { photoId } = useParams()
   const containerRef = useRef<HTMLDivElement>(null)
   const [isVertical, setIsVertical] = useState(false)
-  const [notFound, setNotFound] = useState(false)
   const [loading, setLoading] = useState(true)
-  const selectedPhotoIndex = useSelector(selectSelectedPhotoIndex)
+
   const filteredPhotos = useSelector(selectFilteredPhotos)
   const photos = useSelector(selectPhotos)
 
-  const selectedPhoto = filteredPhotos[selectedPhotoIndex]
+  // 1. Calculate these synchronously during render
+  const matchPhoto = (p: { id: number; signatura: string }) =>
+    p.id === Number(photoId) || p.signatura === photoId
 
-  const tags = selectedPhoto
-    ? selectedPhoto.tagovi
-        .split(',')
-        .map((tag) => tag.trim())
-        .join(', ')
-    : ''
+  const photoIndexFiltered = useMemo(
+    () => filteredPhotos.findIndex(matchPhoto),
+    [filteredPhotos, photoId]
+  )
+  const photoIndexAll = useMemo(
+    () => photos.findIndex(matchPhoto),
+    [photos, photoId]
+  )
+
+  const usingFallback = photoIndexFiltered === -1 && photoIndexAll !== -1
+  const source = usingFallback ? photos : filteredPhotos
+  const photoIndex = usingFallback ? photoIndexAll : photoIndexFiltered
+
+  const selectedPhoto = photoIndex >= 0 ? source[photoIndex] : undefined
+
+  // 2. Keep Redux in sync for the arrows and next/prev navigation
+  useEffect(() => {
+    if (photoIndex !== -1) {
+      dispatch(setSelectedPhotoIndex(photoIndex))
+    }
+  }, [dispatch, photoIndex])
+
+  // 3. Handle Not Found properly
+  const isNotFound = photos.length > 0 && photoIndexFiltered === -1 && photoIndexAll === -1
 
   const navigateToPreviousImage = () => {
-    if (selectedPhotoIndex > 0) {
-      navigate(`/photos/${filteredPhotos[selectedPhotoIndex - 1].id}`)
+    if (photoIndex > 0) {
+      navigate(`/photos/${source[photoIndex - 1].id}`)
     }
   }
-
   const navigateToNextImage = () => {
-    if (selectedPhotoIndex < filteredPhotos.length - 1) {
-      navigate(`/photos/${filteredPhotos[selectedPhotoIndex + 1].id}`)
+    if (photoIndex < source.length - 1) {
+      navigate(`/photos/${source[photoIndex + 1].id}`)
     }
   }
 
@@ -64,7 +81,6 @@ export const Photo = () => {
   const isVerticalImage = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const width = e.currentTarget.width ?? 0
     const height = e.currentTarget.height ?? 0
-
     setIsVertical(width < height)
   }
 
@@ -75,33 +91,20 @@ export const Photo = () => {
   }, [selectedPhoto])
 
   useEffect(() => {
-    if (filteredPhotos.length === 0 && loading) {
+    if (photos.length === 0 && filteredPhotos.length === 0 && loading) {
       dispatch(getPhotos(() => setLoading(false)))
-    }
-
-    if (filteredPhotos.length > 0 && loading) {
+    } else if (loading) {
       setLoading(false)
     }
-  }, [dispatch, filteredPhotos.length, loading])
+  }, [dispatch, photos.length, filteredPhotos.length, loading])
 
   useEffect(() => {
     setIsVertical(false)
   }, [photoId])
 
-  useEffect(() => {
-    // const photoIndex = filteredPhotos.findIndex((photo) => photo.id === Number(photoId))
-const photoIndex = filteredPhotos.findIndex(
-  (photo) => photo.id === Number(photoId) || photo.signatura === photoId
-)
-    dispatch(setSelectedPhotoIndex(photoIndex))
-    setNotFound(filteredPhotos.length > 0 && photoIndex === -1)
-  }, [dispatch, photos, photoId, filteredPhotos])
+  if (loading) return <Loader />
 
-  if (loading) {
-    return <Loader />
-  }
-
-  if (notFound) {
+  if (isNotFound) {
     return (
       <p style={{ textAlign: 'center', margin: '100px 0' }}>
         Fotografija nije pronađena
@@ -111,17 +114,23 @@ const photoIndex = filteredPhotos.findIndex(
     )
   }
 
+  if (!selectedPhoto) return <Loader />
+
+  const tags = selectedPhoto.tagovi
+    ? selectedPhoto.tagovi.split(',').map((tag) => tag.trim()).join(', ')
+    : ''
+
   return (
     <div {...handlers}>
       <div className='single-image-container container' ref={containerRef}>
         <div className='image-wrapper'>
-          {selectedPhotoIndex > 0 && (
+          {photoIndex > 0 && (
             <div className='next-prev-cnt prev' onClick={navigateToPreviousImage}>
               <FaChevronLeft size={48} />
             </div>
           )}
 
-          {selectedPhoto?.signatura && (
+          {selectedPhoto.signatura && (
             <div className={`single-image ${isVertical ? 'vertical' : ''}`}>
               <ImageWithSuspense
                 src={`${import.meta.env.VITE_SERVER_PUB}/${selectedPhoto.signatura}`}
@@ -131,7 +140,7 @@ const photoIndex = filteredPhotos.findIndex(
             </div>
           )}
 
-          {selectedPhotoIndex < filteredPhotos.length - 1 && (
+          {photoIndex < source.length - 1 && (
             <div className='next-prev-cnt next' onClick={navigateToNextImage}>
               <FaChevronRight size={48} />
             </div>
@@ -150,7 +159,7 @@ const photoIndex = filteredPhotos.findIndex(
           </ul>
           <ul className='photo-data'>
             <li className='cc'>
-              {selectedPhotoIndex + 1} / {filteredPhotos.length}
+              {photoIndex + 1} / {source.length}
             </li>
             <li>
               <NavLink to={`/maps/${photoId}`} state={{showOnMap: true}}>pokaži na karti</NavLink>

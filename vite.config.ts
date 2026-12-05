@@ -1,8 +1,9 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
+// import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import checker from 'vite-plugin-checker'
 import { compression } from 'vite-plugin-compression2'
-
+// import './src/test/setup'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -13,6 +14,12 @@ export default defineConfig({
       overlay: false
     })
   ],
+ test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: './src/test/setup.ts'
+  },
+
   build: {
     chunkSizeWarningLimit: 1000,
     minify: true,
