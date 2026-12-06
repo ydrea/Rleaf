@@ -102,6 +102,34 @@ export const Photo = () => {
     setIsVertical(false)
   }, [photoId])
 
+//
+useEffect(() => {
+  console.log('[PHOTO DIAGNOSTICS]', {
+    photoId,
+    loading,
+    photosCount: photos.length,
+    filteredCount: filteredPhotos.length,
+    photoIndexFiltered,
+    photoIndexAll,
+    usingFallback,
+    selectedPhoto: selectedPhoto?.signatura,
+    imageURL: selectedPhoto
+      ? `${import.meta.env.VITE_SERVER_PUB}/${selectedPhoto.signatura}`
+      : null,
+    timestamp: new Date().toISOString()
+  })
+}, [
+  photoId,
+  loading,
+  photos.length,
+  filteredPhotos.length,
+  photoIndexFiltered,
+  photoIndexAll,
+  usingFallback,
+  selectedPhoto
+])
+//
+
   if (loading) return <Loader />
 
   if (isNotFound) {
@@ -120,6 +148,10 @@ export const Photo = () => {
     ? selectedPhoto.tagovi.split(',').map((tag) => tag.trim()).join(', ')
     : ''
 
+//
+
+//
+
   return (
     <div {...handlers}>
       <div className='single-image-container container' ref={containerRef}>
@@ -130,7 +162,7 @@ export const Photo = () => {
             </div>
           )}
 
-          {selectedPhoto.signatura && (
+          {/* {selectedPhoto.signatura && (
             <div className={`single-image ${isVertical ? 'vertical' : ''}`}>
               <ImageWithSuspense
                 src={`${import.meta.env.VITE_SERVER_PUB}/${selectedPhoto.signatura}`}
@@ -138,8 +170,41 @@ export const Photo = () => {
                 onLoad={isVerticalImage}
               />
             </div>
-          )}
-
+          )} */}
+          {/* <img
+  key={selectedPhoto.signatura}
+  src={`${import.meta.env.VITE_SERVER_PUB}/${selectedPhoto.signatura}`}
+  alt={selectedPhoto.naziv}
+  style={{
+    display: 'block',
+    maxWidth: '100%',
+    maxHeight: '75vh',
+    objectFit: 'contain'
+  }}
+  onLoad={(e) => {
+    console.log('[NATIVE IMG] LOADED', {
+      src: e.currentTarget.src,
+      width: e.currentTarget.naturalWidth,
+      height: e.currentTarget.naturalHeight
+    })
+  }}
+  onError={(e) => {
+    console.error('[NATIVE IMG] ERROR', e.currentTarget.src)
+  }}
+/> */}
+{selectedPhoto.signatura && (
+  <div className={`single-image ${isVertical ? 'vertical' : ''}`}>
+    <img
+      key={selectedPhoto.signatura}
+      src={`${import.meta.env.VITE_SERVER_PUB}/${selectedPhoto.signatura}`}
+      alt={selectedPhoto.naziv}
+      onLoad={isVerticalImage}
+      onError={(e) => {
+        console.error('[PHOTO] Image failed:', e.currentTarget.src)
+      }}
+    />
+  </div>
+)}
           {photoIndex < source.length - 1 && (
             <div className='next-prev-cnt next' onClick={navigateToNextImage}>
               <FaChevronRight size={48} />
