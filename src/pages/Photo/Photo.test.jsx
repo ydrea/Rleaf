@@ -12,9 +12,9 @@ import { Photo } from './Photo'
 // import type { Photo as PhotoType } from '../../types/types'
 
 // Mocks
-vi.mock('../../components/ImageWithSuspense/ImageWithSuspense', () => ({
-  ImageWithSuspense: (props) => <img data-testid='photo-img' {...props} />
-}))
+// vi.mock('../../components/ImageWithSuspense/ImageWithSuspense', () => ({
+//   ImageWithSuspense: (props) => <img data-testid='photo-img' {...props} />
+// }))
 vi.mock('../../components/Loader/Loader', () => ({
   Loader: () => <div data-testid='loader' />
 }))
@@ -70,7 +70,7 @@ describe('Photo page', () => {
     renderAt(store, '/photos/3')
 
     // 3. Assertion: The image must be photo 3, NOT photo 1 (the stale index)
-    const img = screen.getByTestId('photo-img')
+const img = screen.getByRole('img', { name: 'naziv 3' })
 expect(img).toHaveAttribute('src', expect.stringContaining('sig3.jpg'))  })
 
   it('renders even if the target photo is filtered out', () => {
@@ -84,7 +84,7 @@ const store = makeStore(photos, { kategorije: ['portreti'], tagovi: [] })
     renderAt(store, '/photos/1')
 
     // Fetch the element first, THEN assert on it
-    const img = screen.getByTestId('photo-img')
+const img = screen.getByRole('img', { name: 'naziv 1' })
     expect(img).toHaveAttribute('src', expect.stringContaining('sig1.jpg'))
     })
 })
