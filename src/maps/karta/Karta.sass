@@ -150,6 +150,21 @@ html body #root
     max-height: 40vh
     overflow-y: auto 
 
+/* Proširi SAMO popup za Spomenike */
+.spomenik-popup
+  .leaflet-popup-content
+    min-width: 450px !important
+    max-width: calc(100vw - 192px) !important
+    width: auto !important
+    max-height: 40vh
+    overflow-y: auto 
+
+  // Optional: Style the labels to match the drvena gradnja layout better
+  .label
+    display: inline-block
+    font-weight: 600
+    margin-right: 5px
+
 .leaflet-control-layers-expanded .leaflet-control-layers-list
   display: block !important
   // flex-direction: column-reverse !important

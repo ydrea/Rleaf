@@ -47,7 +47,6 @@ const LAYER_CONFIGS: LayerConfig[] = [
           border-radius: 50%;
           display: flex; align-items: center; justify-content: center;
           box-shadow: 0 1px 4px rgba(0,0,0,0.3);
-          /* Added a very light background to the parent legend item so the white marker border doesn't blend into the white panel */
           background-color: #f0f0f0; 
           border-radius: 50%; 
           padding: 2px;
@@ -63,10 +62,20 @@ const LAYER_CONFIGS: LayerConfig[] = [
     name: 'Fototeka',
     customHtml: `
       <div class="legend-item" style="display: flex; align-items: center; gap: 8px; padding: 4px 0;">
-        <div style="width: 24px; height: 24px; background: white; border: 2px solid #333; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+        <div style="
+          width: 32px; height: 32px;
+          background: white;
+          border: 3px solid #fff;
+          border-radius: 50%;
+          display: flex; align-items: center; justify-content: center;
+          box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+          background-color: #f0f0f0; 
+          border-radius: 50%; 
+          padding: 2px;
+        ">
           <img src="/icons/fototeka.svg" style="width: 14px; height: 14px;" alt="Fototeka" />
         </div>
-        <span style="font-size: 12px; color: #333;">Geo-locirana fotografija</span>
+        <span style="font-size: 12px; color: #333;">Geolocirana fotografija</span>
       </div>
     `,
   },

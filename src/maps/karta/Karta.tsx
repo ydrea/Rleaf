@@ -34,7 +34,7 @@ const fototekaIcon = L.divIcon({
       border: 3px solid #fff;
       border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 2px 1px rgba(0,0,0,0.3);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
     ">
       <img src="/icons/fototeka.svg" style="width: 20px; height: 20px;" alt="Fototeka" />
     </div>
@@ -53,7 +53,7 @@ const spomenikIcon = L.divIcon({
       border: 3px solid #fff;
       border-radius: 50%;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
     ">
       <img src="/icons/spomenici.svg" style="width: 20px; height: 20px;" alt="Spomenik" />
     </div>
@@ -599,30 +599,9 @@ const [spomeniciPhotoFilter, setSpomeniciPhotoFilter] = useState<'all' | 'with' 
                   }
                 }}
               >
-                <ul>
-                  <li>
-                    <span className='label'>Naziv spomenika</span>{' '}
-                    <span className='value'>{currentSpomenik.radni_naziv || '—'}</span>
-                  </li>
-                  <li>
-                    <span className='label'>Naselje / lokalitet</span>{' '}
-                    <span className='value'>{currentSpomenik.mjesto || '—'}</span>
-                  </li>
-                  <li>
-                    <span className='label'>Vrsta spomenika</span>{' '}
-                    <span className='value'>{currentSpomenik.vrsta_objekta || '—'}</span>
-                  </li>
-                  <li>
-                    <span className='label'>Posveta / namjena</span>{' '}
-                    <span className='value'>{currentSpomenik.namjena_radna || '—'}</span>
-                  </li>
-                  <li>
-                    <span className='label'>Autor</span>{' '}
-                    <span className='value'>{currentSpomenik.autor_radni || '—'}</span>
-                  </li>
-                </ul>
+                {/* 1. IMAGE FIRST (Like 'fotografija' in drvena gradnja) */}
                 {currentSpomenik.foto && (
-                  <div style={{ textAlign: 'center', marginTop: '10px' }}>
+                  <div style={{ textAlign: 'center', marginBottom: '15px' }}>
                     <img
                       src={currentSpomenik.foto}
                       alt={currentSpomenik.radni_naziv}
@@ -630,6 +609,34 @@ const [spomeniciPhotoFilter, setSpomeniciPhotoFilter] = useState<'all' | 'with' 
                     />
                   </div>
                 )}
+                
+                {/* 2. TEXT BELOW (Like the key-value pairs in drvena gradnja) */}
+                <div style={{ lineHeight: '1.6', fontSize: '0.9em' }}>
+                  <div style={{ marginBottom: '4px' }}>
+                    <span className='label'>Naziv spomenika:</span>{' '}
+                    <span className='value'>{currentSpomenik.radni_naziv || '—'}</span>
+                  </div>
+                  
+                  <div style={{ marginBottom: '4px' }}>
+                    <span className='label'>Naselje / lokalitet:</span>{' '}
+                    <span className='value'>{currentSpomenik.mjesto || '—'}</span>
+                  </div>
+                  
+                  <div style={{ marginBottom: '4px' }}>
+                    <span className='label'>Vrsta spomenika:</span>{' '}
+                    <span className='value'>{currentSpomenik.vrsta_objekta || '—'}</span>
+                  </div>
+                  
+                  <div style={{ marginBottom: '4px' }}>
+                    <span className='label'>Posveta / namjena:</span>{' '}
+                    <span className='value'>{currentSpomenik.namjena_radna || '—'}</span>
+                  </div>
+                  
+                  <div style={{ marginBottom: '4px' }}>
+                    <span className='label'>Autor:</span>{' '}
+                    <span className='value'>{currentSpomenik.autor_radni || '—'}</span>
+                  </div>
+                </div>
               </Popup>
             )}
 
