@@ -66,8 +66,6 @@ onAdd: function (map: L.Map) {
 getFeatureInfo: function (evt: L.LeafletMouseEvent) {
 if (this.wmsParams.layers === 'preklop_foto_katalog'){return}
 
-
-
 const el = evt.originalEvent.target as HTMLElement | null
   if (el?.closest('.photo-popup')) {return}
 
