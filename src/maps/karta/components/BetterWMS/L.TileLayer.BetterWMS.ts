@@ -279,8 +279,8 @@ if (!properties.signatura) {
     maxWidth: this.wmsParams.layers === 'preklop_drvene_zgrade' ? 600 : 300,
     minWidth: this.wmsParams.layers === 'preklop_drvene_zgrade' ? 590 : 0,
     autoPan: true,
-    // autoPanPaddingTopLeft: [50, 50],
-    // autoPanPaddingBottomRight: [50, 50]
+    autoPanPaddingTopLeft: [50, 50],
+    autoPanPaddingBottomRight: [50, 50]
   })
     .setLatLng(clickLatLng)
     .setContent(popupContent)
